@@ -1,0 +1,420 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'semigod128@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'role',
+          'preferredAudio', 'preferredSubtitles', 'preferredMangaLang', 'theme',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'role',
+          'preferredAudio', 'preferredSubtitles', 'preferredMangaLang', 'theme',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512)) &&
+        data.role in ['user', 'admin'] &&
+        data.preferredAudio in ['Japanese', 'English', 'Hindi'] &&
+        data.preferredSubtitles in ['English', 'Hindi', 'Off'] &&
+        data.preferredMangaLang in ['English', 'Hindi'] &&
+        data.theme in ['dark', 'light'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLibraryItem(data) {
+      return data.keys().hasAll([
+          'userId', 'itemId', 'mediaType', 'listType', 'title', 'coverImage', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'itemId', 'mediaType', 'listType', 'title', 'coverImage', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        isValidId(data.itemId) &&
+        data.mediaType in ['anime', 'manga'] &&
+        data.listType in ['watchlist', 'favorite', 'completed', 'saved_manga'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.coverImage is string && data.coverImage.size() >= 1 && data.coverImage.size() <= 512 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWatchHistory(data) {
+      return data.keys().hasAll([
+          'userId', 'animeId', 'animeTitle', 'coverImage', 'episodeNumber',
+          'episodeTitle', 'progressSeconds', 'durationSeconds', 'completed', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'animeId', 'animeTitle', 'coverImage', 'episodeNumber',
+          'episodeTitle', 'progressSeconds', 'durationSeconds', 'completed', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        isValidId(data.animeId) &&
+        data.animeTitle is string && data.animeTitle.size() >= 1 && data.animeTitle.size() <= 200 &&
+        data.coverImage is string && data.coverImage.size() >= 1 && data.coverImage.size() <= 512 &&
+        data.episodeNumber is number && data.episodeNumber >= 1 && data.episodeNumber <= 5000 &&
+        data.episodeTitle is string && data.episodeTitle.size() >= 1 && data.episodeTitle.size() <= 200 &&
+        data.progressSeconds is number && data.progressSeconds >= 0 && data.progressSeconds <= 86400 &&
+        data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+        data.completed is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReadingProgress(data) {
+      return data.keys().hasAll([
+          'userId', 'mangaId', 'mangaTitle', 'coverImage', 'chapterNumber',
+          'pageNumber', 'totalPages', 'bookmarked', 'language', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'mangaId', 'mangaTitle', 'coverImage', 'chapterNumber',
+          'pageNumber', 'totalPages', 'bookmarked', 'language', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        isValidId(data.mangaId) &&
+        data.mangaTitle is string && data.mangaTitle.size() >= 1 && data.mangaTitle.size() <= 200 &&
+        data.coverImage is string && data.coverImage.size() >= 1 && data.coverImage.size() <= 512 &&
+        data.chapterNumber is number && data.chapterNumber >= 1 && data.chapterNumber <= 5000 &&
+        data.pageNumber is number && data.pageNumber >= 1 && data.pageNumber <= 500 &&
+        data.totalPages is number && data.totalPages >= 1 && data.totalPages <= 500 &&
+        data.bookmarked is bool &&
+        data.language in ['English', 'Hindi'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidScheduleReminder(data) {
+      return data.keys().hasAll([
+          'userId', 'scheduleId', 'title', 'mediaType', 'releaseDay', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'scheduleId', 'title', 'mediaType', 'releaseDay', 'createdAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        isValidId(data.scheduleId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.mediaType in ['anime', 'manga'] &&
+        data.releaseDay in ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCatalogAnime(data) {
+      return data.keys().hasAll([
+          'slug', 'title', 'altTitle', 'synopsis', 'studio', 'releaseYear', 'rating',
+          'totalEpisodes', 'format', 'status', 'coverImage', 'bannerImage',
+          'licensedProvider', 'streamUrl', 'genres', 'audioLanguages', 'subtitleLanguages',
+          'visibility', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'title', 'altTitle', 'synopsis', 'studio', 'releaseYear', 'rating',
+          'totalEpisodes', 'format', 'status', 'coverImage', 'bannerImage',
+          'licensedProvider', 'streamUrl', 'genres', 'audioLanguages', 'subtitleLanguages',
+          'visibility', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.slug) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.altTitle is string && data.altTitle.size() >= 1 && data.altTitle.size() <= 200 &&
+        data.synopsis is string && data.synopsis.size() >= 1 && data.synopsis.size() <= 2000 &&
+        data.studio is string && data.studio.size() >= 1 && data.studio.size() <= 120 &&
+        data.releaseYear is number && data.releaseYear >= 1950 && data.releaseYear <= 2035 &&
+        data.rating is number && data.rating >= 0 && data.rating <= 10 &&
+        data.totalEpisodes is number && data.totalEpisodes >= 1 && data.totalEpisodes <= 5000 &&
+        data.format in ['TV', 'Movie'] &&
+        data.status in ['Ongoing', 'Completed'] &&
+        data.coverImage is string && data.coverImage.size() >= 1 && data.coverImage.size() <= 512 &&
+        data.bannerImage is string && data.bannerImage.size() >= 1 && data.bannerImage.size() <= 512 &&
+        data.licensedProvider is string && data.licensedProvider.size() >= 1 && data.licensedProvider.size() <= 120 &&
+        data.streamUrl is string && data.streamUrl.size() >= 1 && data.streamUrl.size() <= 512 &&
+        data.genres is list && data.genres.size() >= 1 && data.genres.size() <= 8 && data.genres[0] is string &&
+        data.audioLanguages is list && data.audioLanguages.size() >= 1 && data.audioLanguages.size() <= 5 && data.audioLanguages[0] is string &&
+        data.subtitleLanguages is list && data.subtitleLanguages.size() >= 1 && data.subtitleLanguages.size() <= 5 && data.subtitleLanguages[0] is string &&
+        data.visibility in ['published', 'draft'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCatalogManga(data) {
+      return data.keys().hasAll([
+          'slug', 'title', 'altTitle', 'author', 'artist', 'description', 'status',
+          'latestChapter', 'coverImage', 'publisher', 'genres', 'languages',
+          'visibility', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'title', 'altTitle', 'author', 'artist', 'description', 'status',
+          'latestChapter', 'coverImage', 'publisher', 'genres', 'languages',
+          'visibility', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.slug) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.altTitle is string && data.altTitle.size() >= 1 && data.altTitle.size() <= 200 &&
+        data.author is string && data.author.size() >= 1 && data.author.size() <= 120 &&
+        data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 120 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 2000 &&
+        data.status in ['Ongoing', 'Completed'] &&
+        data.latestChapter is number && data.latestChapter >= 1 && data.latestChapter <= 5000 &&
+        data.coverImage is string && data.coverImage.size() >= 1 && data.coverImage.size() <= 512 &&
+        data.publisher is string && data.publisher.size() >= 1 && data.publisher.size() <= 120 &&
+        data.genres is list && data.genres.size() >= 1 && data.genres.size() <= 8 && data.genres[0] is string &&
+        data.languages is list && data.languages.size() >= 1 && data.languages.size() <= 4 && data.languages[0] is string &&
+        data.visibility in ['published', 'draft'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Users collection (PII strictly isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().role == 'user' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) && (
+          (isAdmin() &&
+            incoming().uid == existing().uid &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoURL', 'role', 'preferredAudio',
+              'preferredSubtitles', 'preferredMangaLang', 'theme', 'updatedAt'
+            ])
+          ) ||
+          (isOwner(userId) &&
+            incoming().uid == existing().uid &&
+            incoming().email == existing().email &&
+            incoming().role == existing().role &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoURL', 'preferredAudio',
+              'preferredSubtitles', 'preferredMangaLang', 'theme', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // Personal Library Subcollection
+      match /library/{entryId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(entryId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (
+          (isOwner(userId) && resource.data.userId == request.auth.uid) ||
+          isAdmin()
+        );
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(entryId) &&
+          isOwner(userId) &&
+          isValidLibraryItem(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(entryId) &&
+          isValidLibraryItem(incoming()) && (
+            isAdmin() ||
+            (isOwner(userId) &&
+              incoming().userId == existing().userId &&
+              incoming().itemId == existing().itemId &&
+              incoming().createdAt == existing().createdAt &&
+              incoming().updatedAt == request.time &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['listType', 'title', 'coverImage', 'updatedAt'])
+            )
+          );
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(entryId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Watch History Subcollection
+      match /watchHistory/{entryId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(entryId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (
+          (isOwner(userId) && resource.data.userId == request.auth.uid) ||
+          isAdmin()
+        );
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(entryId) &&
+          isOwner(userId) &&
+          isValidWatchHistory(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(entryId) &&
+          isValidWatchHistory(incoming()) && (
+            isAdmin() ||
+            (isOwner(userId) &&
+              incoming().userId == existing().userId &&
+              incoming().animeId == existing().animeId &&
+              incoming().createdAt == existing().createdAt &&
+              incoming().updatedAt == request.time &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'episodeNumber', 'episodeTitle', 'progressSeconds', 'durationSeconds', 'completed', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(entryId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Reading Progress Subcollection
+      match /readingProgress/{entryId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(entryId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (
+          (isOwner(userId) && resource.data.userId == request.auth.uid) ||
+          isAdmin()
+        );
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(entryId) &&
+          isOwner(userId) &&
+          isValidReadingProgress(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(entryId) &&
+          isValidReadingProgress(incoming()) && (
+            isAdmin() ||
+            (isOwner(userId) &&
+              incoming().userId == existing().userId &&
+              incoming().mangaId == existing().mangaId &&
+              incoming().createdAt == existing().createdAt &&
+              incoming().updatedAt == request.time &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'chapterNumber', 'pageNumber', 'totalPages', 'bookmarked', 'language', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(entryId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Daily Release Reminders Subcollection
+      match /reminders/{scheduleId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(scheduleId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (
+          (isOwner(userId) && resource.data.userId == request.auth.uid) ||
+          isAdmin()
+        );
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(scheduleId) &&
+          isOwner(userId) &&
+          isValidScheduleReminder(incoming()) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(scheduleId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Admin Registry
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(adminId);
+    }
+
+    // Admin-managed Published Anime Catalog
+    match /catalogAnime/{animeId} {
+      allow get: if isValidId(animeId) && (existing().visibility == 'published' || isAdmin());
+      allow list: if resource.data.visibility == 'published' || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(animeId) &&
+        isValidCatalogAnime(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(animeId) &&
+        isValidCatalogAnime(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'altTitle', 'synopsis', 'studio', 'releaseYear', 'rating',
+          'totalEpisodes', 'format', 'status', 'coverImage', 'bannerImage',
+          'licensedProvider', 'streamUrl', 'genres', 'audioLanguages',
+          'subtitleLanguages', 'visibility', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(animeId);
+    }
+
+    // Admin-managed Published Manga Catalog
+    match /catalogManga/{mangaId} {
+      allow get: if isValidId(mangaId) && (existing().visibility == 'published' || isAdmin());
+      allow list: if resource.data.visibility == 'published' || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(mangaId) &&
+        isValidCatalogManga(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(mangaId) &&
+        isValidCatalogManga(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'altTitle', 'author', 'artist', 'description', 'status',
+          'latestChapter', 'coverImage', 'publisher', 'genres', 'languages',
+          'visibility', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(mangaId);
+    }
+  }
+}

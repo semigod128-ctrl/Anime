@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and playback/reading preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 512 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "preferredAudio": { "type": "string", "enum": ["Japanese", "English", "Hindi"] },
+        "preferredSubtitles": { "type": "string", "enum": ["English", "Hindi", "Off"] },
+        "preferredMangaLang": { "type": "string", "enum": ["English", "Hindi"] },
+        "theme": { "type": "string", "enum": ["dark", "light"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "preferredAudio", "preferredSubtitles", "preferredMangaLang", "theme", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator grant record",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "LibraryItem": {
+      "title": "LibraryItem",
+      "description": "Personal watchlist, favorite, completed anime, or saved manga entry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mediaType": { "type": "string", "enum": ["anime", "manga"] },
+        "listType": { "type": "string", "enum": ["watchlist", "favorite", "completed", "saved_manga"] },
+        "title": { "type": "string", "maxLength": 200 },
+        "coverImage": { "type": "string", "maxLength": 512 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemId", "mediaType", "listType", "title", "coverImage", "createdAt", "updatedAt"]
+    },
+    "WatchHistoryEntry": {
+      "title": "WatchHistoryEntry",
+      "description": "User episode playback progress for Continue Watching and Recently Watched",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "animeId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "animeTitle": { "type": "string", "maxLength": 200 },
+        "coverImage": { "type": "string", "maxLength": 512 },
+        "episodeNumber": { "type": "number" },
+        "episodeTitle": { "type": "string", "maxLength": 200 },
+        "progressSeconds": { "type": "number" },
+        "durationSeconds": { "type": "number" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "animeId", "animeTitle", "coverImage", "episodeNumber", "episodeTitle", "progressSeconds", "durationSeconds", "completed", "createdAt", "updatedAt"]
+    },
+    "ReadingProgressEntry": {
+      "title": "ReadingProgressEntry",
+      "description": "User manga chapter progress and bookmark state",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mangaId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mangaTitle": { "type": "string", "maxLength": 200 },
+        "coverImage": { "type": "string", "maxLength": 512 },
+        "chapterNumber": { "type": "number" },
+        "pageNumber": { "type": "number" },
+        "totalPages": { "type": "number" },
+        "bookmarked": { "type": "boolean" },
+        "language": { "type": "string", "enum": ["English", "Hindi"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "mangaId", "mangaTitle", "coverImage", "chapterNumber", "pageNumber", "totalPages", "bookmarked", "language", "createdAt", "updatedAt"]
+    },
+    "ScheduleReminder": {
+      "title": "ScheduleReminder",
+      "description": "User release notification reminder for an upcoming anime episode or manga chapter",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scheduleId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "mediaType": { "type": "string", "enum": ["anime", "manga"] },
+        "releaseDay": { "type": "string", "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "scheduleId", "title", "mediaType", "releaseDay", "createdAt"]
+    },
+    "CatalogAnime": {
+      "title": "CatalogAnime",
+      "description": "Admin-managed licensed anime catalog entry",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "altTitle": { "type": "string", "maxLength": 200 },
+        "synopsis": { "type": "string", "maxLength": 2000 },
+        "studio": { "type": "string", "maxLength": 120 },
+        "releaseYear": { "type": "number" },
+        "rating": { "type": "number" },
+        "totalEpisodes": { "type": "number" },
+        "format": { "type": "string", "enum": ["TV", "Movie"] },
+        "status": { "type": "string", "enum": ["Ongoing", "Completed"] },
+        "coverImage": { "type": "string", "maxLength": 512 },
+        "bannerImage": { "type": "string", "maxLength": 512 },
+        "licensedProvider": { "type": "string", "maxLength": 120 },
+        "streamUrl": { "type": "string", "maxLength": 512 },
+        "genres": { "type": "array" },
+        "audioLanguages": { "type": "array" },
+        "subtitleLanguages": { "type": "array" },
+        "visibility": { "type": "string", "enum": ["published", "draft"] },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "altTitle", "synopsis", "studio", "releaseYear", "rating", "totalEpisodes", "format", "status", "coverImage", "bannerImage", "licensedProvider", "streamUrl", "genres", "audioLanguages", "subtitleLanguages", "visibility", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CatalogManga": {
+      "title": "CatalogManga",
+      "description": "Admin-managed licensed manga catalog entry",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "altTitle": { "type": "string", "maxLength": 200 },
+        "author": { "type": "string", "maxLength": 120 },
+        "artist": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["Ongoing", "Completed"] },
+        "latestChapter": { "type": "number" },
+        "coverImage": { "type": "string", "maxLength": 512 },
+        "publisher": { "type": "string", "maxLength": 120 },
+        "genres": { "type": "array" },
+        "languages": { "type": "array" },
+        "visibility": { "type": "string", "enum": ["published", "draft"] },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "title", "altTitle", "author", "artist", "description", "status", "latestChapter", "coverImage", "publisher", "genres", "languages", "visibility", "createdBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user profile and preferences"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role grant records"
+    },
+    "/users/{userId}/library/{entryId}": {
+      "schema": { "$ref": "#/entities/LibraryItem" },
+      "description": "User personal watchlist, favorites, completed anime, and saved manga"
+    },
+    "/users/{userId}/watchHistory/{entryId}": {
+      "schema": { "$ref": "#/entities/WatchHistoryEntry" },
+      "description": "User anime episode watch progress"
+    },
+    "/users/{userId}/readingProgress/{entryId}": {
+      "schema": { "$ref": "#/entities/ReadingProgressEntry" },
+      "description": "User manga chapter reading progress and bookmarks"
+    },
+    "/users/{userId}/reminders/{scheduleId}": {
+      "schema": { "$ref": "#/entities/ScheduleReminder" },
+      "description": "User reminders for daily anime and manga releases"
+    },
+    "/catalogAnime/{animeId}": {
+      "schema": { "$ref": "#/entities/CatalogAnime" },
+      "description": "Admin-managed licensed anime catalog additions"
+    },
+    "/catalogManga/{mangaId}": {
+      "schema": { "$ref": "#/entities/CatalogManga" },
+      "description": "Admin-managed licensed manga catalog additions"
+    }
+  }
+}

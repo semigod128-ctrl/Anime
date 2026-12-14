@@ -1,0 +1,6 @@
+{
+  "name": "ANIMEVERSE",
+  "description": "Licensed anime streaming, MANGA Plus-inspired manga reading, daily simulcast release schedules with countdown timers, and personal library management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
